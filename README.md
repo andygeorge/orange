@@ -1,6 +1,6 @@
-# orange 🍊
+# orange 🍊 (vibecoded by clod)
 
-Fetches the top stories from [Hacker News](https://news.ycombinator.com/) and saves them as bookmarks in [Karakeep](https://karakeep.app/), tagged `#hackernews`.
+Fetches the top stories from [Hacker News](https://news.ycombinator.com/) and saves them as bookmarks in [Karakeep](https://karakeep.app/), tagged `#hackernews`. Most everything done by Clod.
 
 ## Requirements
 

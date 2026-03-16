@@ -28,6 +28,23 @@ python orange.py -n 25
 python orange.py --override
 ```
 
+## Sample output
+
+```
+Fetching Hacker News top stories...
+[████████████░░░░░░░░░░░░░░░░░░]  submitted: 18  skipped: 2
+sent: Show HN: I built a terminal RSS reader in Go
+https://github.com/example/rss-reader
+```
+
+At completion:
+
+```
+[██████████████████████████████]  submitted: 47  skipped: 3
+Done.
+
+```
+
 ## What it does
 
 1. Fetches the top N story IDs from the HN Firebase API

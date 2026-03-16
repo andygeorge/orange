@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 import time
 import urllib.request
@@ -75,9 +76,11 @@ def display_status(
     submitted: int,
 ) -> None:
     """Write a progress bar and current-item detail to stderr, overwriting in place."""
+    terminal_width = shutil.get_terminal_size(fallback=(80, 24)).columns
     bar = render_progress_bar(current, total)
     counts = f"submitted: {submitted}  skipped: {skipped}"
-    detail = f"{status}: {title}"
+    detail = f"{status}: {title}"[:terminal_width]
+    url = url[:terminal_width]
     # Move cursor up 3 lines and clear each line (no-op on first call before any output)
     if current > 1:
         sys.stderr.write("\033[3A")
@@ -89,9 +92,11 @@ def display_status(
 
 def display_complete(total: int, skipped: int, submitted: int) -> None:
     """Print a final summary line to stderr after the main loop."""
+    terminal_width = shutil.get_terminal_size(fallback=(80, 24)).columns
     bar = render_progress_bar(total, total)
+    summary = f"{bar}  submitted: {submitted}  skipped: {skipped}"[:terminal_width]
     sys.stderr.write("\033[3A")
-    sys.stderr.write(f"\033[2K{bar}  submitted: {submitted}  skipped: {skipped}\n")
+    sys.stderr.write(f"\033[2K{summary}\n")
     sys.stderr.write("\033[2KDone.\n")
     sys.stderr.write("\033[2K\n")
     sys.stderr.flush()

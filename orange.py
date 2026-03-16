@@ -229,6 +229,9 @@ def main() -> None:
     for count, story_id in enumerate(story_ids, start=1):
         time.sleep(SLEEP_SECONDS)
         story = fetch_story(story_id)
+        if story is None:
+            _warnings.append(f"Skipped story {story_id}: null response from HN API")
+            continue
 
         title = story.get("title", "")
         url = story.get("url") or f"https://news.ycombinator.com/item?id={story_id}"

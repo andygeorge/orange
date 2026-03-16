@@ -63,6 +63,28 @@ def render_progress_bar(current: int, total: int, width: int = 30) -> str:
     return f"[{bar}] {current}/{total}"
 
 
+def display_status(
+    current: int,
+    total: int,
+    title: str,
+    url: str,
+    status: str,
+    skipped: int,
+    submitted: int,
+) -> None:
+    """Write a progress bar and current-item detail to stderr, overwriting in place."""
+    bar = render_progress_bar(current, total)
+    counts = f"submitted: {submitted}  skipped: {skipped}"
+    detail = f"{status}: {title}"
+    # Move cursor up 3 lines and clear each line (no-op on first call before any output)
+    if current > 1:
+        sys.stderr.write("\033[3A")
+    sys.stderr.write(f"\033[2K{bar}  {counts}\n")
+    sys.stderr.write(f"\033[2K{detail}\n")
+    sys.stderr.write(f"\033[2K{url}\n")
+    sys.stderr.flush()
+
+
 def load_env(env_path: Path) -> dict[str, str]:
     """Parse a .env file and return key-value pairs."""
     env: dict[str, str] = {}

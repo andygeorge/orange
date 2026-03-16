@@ -1,0 +1,39 @@
+{
+  "status": "complete",
+  "project_type": "brownfield",
+  "current_section": null,
+  "current_question": null,
+  "completed_sections": ["product", "guidelines", "tech_stack", "workflow", "styleguides"],
+  "answers": {
+    "project_name": "orange",
+    "description": "A CLI tool for importing Hacker News content into Karakeep.",
+    "problem_statement": "It's nice to be able to read the HN stories without going to HN.",
+    "target_users": "People who don't want to go to HN, but still like interesting links.",
+    "key_goals": "Add local state tracking; fix Karakeep PDF dedup bug; prevent reimporting deleted bookmarks.",
+    "voice_tone": "Concise and direct",
+    "design_principles": "Simplicity over features",
+    "primary_languages": "Bash (current), Python (future consideration)",
+    "frontend": "None",
+    "backend": "None",
+    "database": "Flat file (JSON/CSV)",
+    "infrastructure": "Self-hosted / local machine",
+    "tdd_strictness": "Flexible",
+    "commit_strategy": "Conventional Commits",
+    "code_review": "Optional / self-review OK",
+    "verification_checkpoints": "Only at track completion",
+    "style_guides": "Bash + Python",
+    "existing_conventions": "None"
+  },
+  "files_created": [
+    "conductor/index.md",
+    "conductor/product.md",
+    "conductor/product-guidelines.md",
+    "conductor/tech-stack.md",
+    "conductor/workflow.md",
+    "conductor/tracks.md",
+    "conductor/code_styleguides/bash.md",
+    "conductor/code_styleguides/python.md"
+  ],
+  "started_at": "2026-03-16T00:00:00Z",
+  "last_updated": "2026-03-16T00:00:00Z"
+}

@@ -4,9 +4,7 @@ Fetches the top stories from [Hacker News](https://news.ycombinator.com/) and sa
 
 ## Requirements
 
-- `bash`
-- `curl`
-- `jq`
+- Python 3.10+
 
 ## Setup
 
@@ -21,10 +19,10 @@ Get your API token from Karakeep: **Settings → API Keys**.
 
 ```bash
 # Import top 100 stories (default)
-./orange.sh
+python orange.py
 
 # Import top 25 stories
-./orange.sh -n 25
+python orange.py -n 25
 ```
 
 ## What it does

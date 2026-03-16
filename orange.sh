@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# DEPRECATED: use orange.py instead.
 
 # Load .env if present
 if [[ -f "$(dirname "$0")/.env" ]]; then

@@ -11,6 +11,47 @@ from pathlib import Path
 HN_BASE = "https://hacker-news.firebaseio.com/v0"
 DEFAULT_MAX = 100
 SLEEP_SECONDS = 2
+STATE_PATH = Path.home() / ".config" / "orange" / "state.json"
+
+
+def load_state() -> dict:
+    """Load state from STATE_PATH. Creates file and parent dirs if missing."""
+    if not STATE_PATH.exists():
+        STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        STATE_PATH.write_text("{}")
+        return {}
+    return json.loads(STATE_PATH.read_text())
+
+
+def save_state(state: dict) -> None:
+    """Write state dict to STATE_PATH atomically via a temp file."""
+    import os
+    import tempfile
+
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=STATE_PATH.parent, prefix=".state-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(state, f, indent=2)
+        os.replace(tmp, STATE_PATH)
+    except Exception:
+        os.unlink(tmp)
+        raise
+
+
+def is_submitted(state: dict, url: str) -> bool:
+    """Return True if url is already recorded in state."""
+    return url in state
+
+
+def mark_submitted(state: dict, url: str, hn_id: int) -> None:
+    """Record url in state with timestamp. Mutates state in place."""
+    import datetime
+
+    state[url] = {
+        "hn_id": hn_id,
+        "submitted_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
 
 
 def load_env(env_path: Path) -> dict[str, str]:
@@ -128,6 +169,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     karakeep_url, api_token = get_config()
+    state = load_state()
 
     print("Fetching Hacker News top stories...")
     story_ids = fetch_top_story_ids(args.number)
@@ -141,6 +183,14 @@ def main() -> None:
 
         print(f"title: {title}")
         print(f"url: {url}")
+
+        if is_submitted(state, url):
+            print(f"Skipping (already in local state): {url}")
+            print(f"Progress: {count}/{args.number} links processed")
+            continue
+
+        mark_submitted(state, url, story_id)
+        save_state(state)
 
         bookmark_id = create_bookmark(karakeep_url, api_token, title, url)
         if bookmark_id:

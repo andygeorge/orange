@@ -102,6 +102,20 @@ def display_complete(total: int, skipped: int, submitted: int) -> None:
     sys.stderr.flush()
 
 
+def handle_interrupt(skipped: int, submitted: int) -> bool:
+    """Pause on Ctrl-C. Prompts user to resume or quit. Returns True to resume, False to quit."""
+    sys.stderr.write("\033[3A")
+    sys.stderr.write("\033[2KInterrupted. Press Enter to resume or Ctrl-C / Ctrl-D to quit.\n")
+    sys.stderr.write("\033[2K\n")
+    sys.stderr.write("\033[2K")
+    sys.stderr.flush()
+    try:
+        input()
+        return True
+    except (KeyboardInterrupt, EOFError):
+        return False
+
+
 def load_env(env_path: Path) -> dict[str, str]:
     """Parse a .env file and return key-value pairs."""
     env: dict[str, str] = {}
@@ -231,35 +245,40 @@ def main() -> None:
     skipped = 0
     submitted = 0
 
-    for count, story_id in enumerate(story_ids, start=1):
-        time.sleep(SLEEP_SECONDS)
-        story = fetch_story(story_id)
-        if story is None:
-            _warnings.append(f"Skipped story {story_id}: null response from HN API")
-            continue
+    try:
+        for count, story_id in enumerate(story_ids, start=1):
+            try:
+                time.sleep(SLEEP_SECONDS)
+            except KeyboardInterrupt:
+                if not handle_interrupt(skipped, submitted):
+                    break
 
-        title = story.get("title", "")
-        url = story.get("url") or f"https://news.ycombinator.com/item?id={story_id}"
+            story = fetch_story(story_id)
+            if story is None:
+                _warnings.append(f"Skipped story {story_id}: null response from HN API")
+                continue
 
-        if is_submitted(state, url) and not args.override:
-            skipped += 1
-            display_status(count, total, title, url, "skip", skipped, submitted)
-            continue
+            title = story.get("title", "")
+            url = story.get("url") or f"https://news.ycombinator.com/item?id={story_id}"
 
-        mark_submitted(state, url, story_id)
-        save_state(state)
+            if is_submitted(state, url) and not args.override:
+                skipped += 1
+                display_status(count, total, title, url, "skip", skipped, submitted)
+                continue
 
-        bookmark_id = create_bookmark(karakeep_url, api_token, title, url)
-        if bookmark_id:
-            tag_bookmark(karakeep_url, api_token, bookmark_id)
+            mark_submitted(state, url, story_id)
+            save_state(state)
 
-        submitted += 1
-        display_status(count, total, title, url, "sent", skipped, submitted)
+            bookmark_id = create_bookmark(karakeep_url, api_token, title, url)
+            if bookmark_id:
+                tag_bookmark(karakeep_url, api_token, bookmark_id)
 
-    display_complete(total, skipped, submitted)
-
-    for w in _warnings:
-        print(w, file=sys.stderr)
+            submitted += 1
+            display_status(count, total, title, url, "sent", skipped, submitted)
+    finally:
+        display_complete(total, skipped, submitted)
+        for w in _warnings:
+            print(w, file=sys.stderr)
 
 
 if __name__ == "__main__":

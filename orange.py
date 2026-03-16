@@ -217,8 +217,12 @@ def main() -> None:
     karakeep_url, api_token = get_config()
     state = load_state()
 
-    print("Fetching Hacker News top stories...")
+    sys.stderr.write("Fetching Hacker News top stories...\n")
+    sys.stderr.flush()
     story_ids = fetch_top_story_ids(args.number)
+    total = len(story_ids)
+    skipped = 0
+    submitted = 0
 
     for count, story_id in enumerate(story_ids, start=1):
         time.sleep(SLEEP_SECONDS)
@@ -227,12 +231,9 @@ def main() -> None:
         title = story.get("title", "")
         url = story.get("url") or f"https://news.ycombinator.com/item?id={story_id}"
 
-        print(f"title: {title}")
-        print(f"url: {url}")
-
         if is_submitted(state, url) and not args.override:
-            print(f"Skipping (already in local state): {url}")
-            print(f"Progress: {count}/{args.number} links processed")
+            skipped += 1
+            display_status(count, total, title, url, "skip", skipped, submitted)
             continue
 
         mark_submitted(state, url, story_id)
@@ -242,7 +243,8 @@ def main() -> None:
         if bookmark_id:
             tag_bookmark(karakeep_url, api_token, bookmark_id)
 
-        print(f"Progress: {count}/{args.number} links processed")
+        submitted += 1
+        display_status(count, total, title, url, "sent", skipped, submitted)
 
 
 if __name__ == "__main__":

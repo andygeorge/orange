@@ -85,6 +85,16 @@ def display_status(
     sys.stderr.flush()
 
 
+def display_complete(total: int, skipped: int, submitted: int) -> None:
+    """Print a final summary line to stderr after the main loop."""
+    bar = render_progress_bar(total, total)
+    sys.stderr.write("\033[3A")
+    sys.stderr.write(f"\033[2K{bar}  submitted: {submitted}  skipped: {skipped}\n")
+    sys.stderr.write("\033[2KDone.\n")
+    sys.stderr.write("\033[2K\n")
+    sys.stderr.flush()
+
+
 def load_env(env_path: Path) -> dict[str, str]:
     """Parse a .env file and return key-value pairs."""
     env: dict[str, str] = {}

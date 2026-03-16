@@ -54,6 +54,15 @@ def mark_submitted(state: dict, url: str, hn_id: int) -> None:
     }
 
 
+def render_progress_bar(current: int, total: int, width: int = 30) -> str:
+    """Return a progress bar string like [████████░░░░░░] 25/50."""
+    if total <= 0:
+        return f"[{'░' * width}] 0/0"
+    filled = int(width * current / total)
+    bar = "█" * filled + "░" * (width - filled)
+    return f"[{bar}] {current}/{total}"
+
+
 def load_env(env_path: Path) -> dict[str, str]:
     """Parse a .env file and return key-value pairs."""
     env: dict[str, str] = {}

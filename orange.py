@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+HN_BASE = "https://hacker-news.firebaseio.com/v0"
+DEFAULT_MAX = 100
+SLEEP_SECONDS = 2
+
+
+def load_env(env_path: Path) -> dict[str, str]:
+    """Parse a .env file and return key-value pairs."""
+    env: dict[str, str] = {}
+    if not env_path.exists():
+        return env
+    for line in env_path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        env[key.strip()] = value.strip()
+    return env
+
+
+def get_config() -> tuple[str, str]:
+    """Load and validate required env vars from .env or environment."""
+    import os
+
+    env_path = Path(__file__).parent / ".env"
+    file_env = load_env(env_path)
+
+    karakeep_url = file_env.get("KARAKEEP_URL") or os.environ.get("KARAKEEP_URL", "")
+    api_token = file_env.get("KARAKEEP_API_TOKEN") or os.environ.get(
+        "KARAKEEP_API_TOKEN", ""
+    )
+
+    if not karakeep_url:
+        print("Error: KARAKEEP_URL is required", file=sys.stderr)
+        sys.exit(1)
+    if not api_token:
+        print("Error: KARAKEEP_API_TOKEN is required", file=sys.stderr)
+        sys.exit(1)
+
+    return karakeep_url.rstrip("/"), api_token
+
+
+def fetch_json(url: str) -> object:
+    """Fetch a URL and return parsed JSON."""
+    with urllib.request.urlopen(url) as response:
+        return json.loads(response.read())
+
+
+def fetch_top_story_ids(max_links: int) -> list[int]:
+    """Return the top N story IDs from HN."""
+    ids = fetch_json(f"{HN_BASE}/topstories.json")
+    return ids[:max_links]  # type: ignore[index]
+
+
+def fetch_story(story_id: int) -> dict:
+    """Fetch a single HN story by ID."""
+    return fetch_json(f"{HN_BASE}/item/{story_id}.json")  # type: ignore[return-value]
+
+
+def create_bookmark(karakeep_url: str, token: str, title: str, url: str) -> str | None:
+    """POST a new bookmark to Karakeep and return the bookmark ID, or None on failure."""
+    payload = json.dumps({"type": "link", "title": title, "url": url}).encode()
+    req = urllib.request.Request(
+        f"{karakeep_url}/api/v1/bookmarks",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req) as response:
+            data = json.loads(response.read())
+            return data.get("id")
+    except urllib.error.URLError as exc:
+        print(f"Warning: failed to create bookmark: {exc}", file=sys.stderr)
+        return None
+
+
+def tag_bookmark(karakeep_url: str, token: str, bookmark_id: str) -> None:
+    """Tag a Karakeep bookmark with 'hackernews'."""
+    payload = json.dumps({"tags": [{"tagName": "hackernews"}]}).encode()
+    req = urllib.request.Request(
+        f"{karakeep_url}/api/v1/bookmarks/{bookmark_id}/tags",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req):
+            pass
+    except urllib.error.URLError as exc:
+        print(f"Warning: failed to tag bookmark {bookmark_id}: {exc}", file=sys.stderr)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Fetch top Hacker News stories and save them as Karakeep bookmarks."
+    )
+    parser.add_argument(
+        "-n",
+        "--number",
+        type=int,
+        default=DEFAULT_MAX,
+        metavar="NUMBER",
+        help=f"Number of top stories to import (default: {DEFAULT_MAX})",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    karakeep_url, api_token = get_config()
+
+    print("Fetching Hacker News top stories...")
+    story_ids = fetch_top_story_ids(args.number)
+
+    for count, story_id in enumerate(story_ids, start=1):
+        time.sleep(SLEEP_SECONDS)
+        story = fetch_story(story_id)
+
+        title = story.get("title", "")
+        url = story.get("url") or f"https://news.ycombinator.com/item?id={story_id}"
+
+        print(f"title: {title}")
+        print(f"url: {url}")
+
+        bookmark_id = create_bookmark(karakeep_url, api_token, title, url)
+        if bookmark_id:
+            tag_bookmark(karakeep_url, api_token, bookmark_id)
+
+        print(f"Progress: {count}/{args.number} links processed")
+
+
+if __name__ == "__main__":
+    main()

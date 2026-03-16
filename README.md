@@ -23,11 +23,15 @@ python orange.py
 
 # Import top 25 stories
 python orange.py -n 25
+
+# Re-submit all stories, ignoring local state
+python orange.py --override
 ```
 
 ## What it does
 
 1. Fetches the top N story IDs from the HN Firebase API
-2. For each story, creates a bookmark in Karakeep with the title and URL
-3. Tags each bookmark with `hackernews`
-4. Sleeps 2 seconds between requests to be polite to the HN API
+2. For each story, checks local state (`~/.config/orange/state.json`) — skips if already submitted
+3. Creates a bookmark in Karakeep with the title and URL
+4. Tags each bookmark with `hackernews`
+5. Sleeps 2 seconds between requests to be polite to the HN API

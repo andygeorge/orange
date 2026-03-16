@@ -9,7 +9,7 @@ import urllib.request
 from pathlib import Path
 
 HN_BASE = "https://hacker-news.firebaseio.com/v0"
-DEFAULT_MAX = 100
+DEFAULT_MAX = 50
 SLEEP_SECONDS = 2
 STATE_PATH = Path.home() / ".config" / "orange" / "state.json"
 
@@ -163,6 +163,11 @@ def parse_args() -> argparse.Namespace:
         metavar="NUMBER",
         help=f"Number of top stories to import (default: {DEFAULT_MAX})",
     )
+    parser.add_argument(
+        "--override",
+        action="store_true",
+        help="Submit to Karakeep even if URL is already in local state",
+    )
     return parser.parse_args()
 
 
@@ -184,7 +189,7 @@ def main() -> None:
         print(f"title: {title}")
         print(f"url: {url}")
 
-        if is_submitted(state, url):
+        if is_submitted(state, url) and not args.override:
             print(f"Skipping (already in local state): {url}")
             print(f"Progress: {count}/{args.number} links processed")
             continue

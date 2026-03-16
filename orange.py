@@ -13,6 +13,8 @@ DEFAULT_MAX = 50
 SLEEP_SECONDS = 2
 STATE_PATH = Path.home() / ".config" / "orange" / "state.json"
 
+_warnings: list[str] = []
+
 
 def load_state() -> dict:
     """Load state from STATE_PATH. Creates file and parent dirs if missing."""
@@ -168,7 +170,7 @@ def create_bookmark(karakeep_url: str, token: str, title: str, url: str) -> str 
             data = json.loads(response.read())
             return data.get("id")
     except urllib.error.URLError as exc:
-        print(f"Warning: failed to create bookmark: {exc}", file=sys.stderr)
+        _warnings.append(f"Warning: failed to create bookmark: {exc}")
         return None
 
 
@@ -189,7 +191,7 @@ def tag_bookmark(karakeep_url: str, token: str, bookmark_id: str) -> None:
         with urllib.request.urlopen(req):
             pass
     except urllib.error.URLError as exc:
-        print(f"Warning: failed to tag bookmark {bookmark_id}: {exc}", file=sys.stderr)
+        _warnings.append(f"Warning: failed to tag bookmark {bookmark_id}: {exc}")
 
 
 def parse_args() -> argparse.Namespace:
@@ -247,6 +249,9 @@ def main() -> None:
         display_status(count, total, title, url, "sent", skipped, submitted)
 
     display_complete(total, skipped, submitted)
+
+    for w in _warnings:
+        print(w, file=sys.stderr)
 
 
 if __name__ == "__main__":

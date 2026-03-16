@@ -246,6 +246,8 @@ def main() -> None:
         submitted += 1
         display_status(count, total, title, url, "sent", skipped, submitted)
 
+    display_complete(total, skipped, submitted)
+
 
 if __name__ == "__main__":
     main()
